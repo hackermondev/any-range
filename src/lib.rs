@@ -121,6 +121,30 @@ impl<T> AnyRange<T> {
             }
         }
     }
+    /// Map references to inner value(s) to another value
+    pub fn map_ref<U, F: Fn(&T) -> U>(&self, map_fn: F) -> AnyRange<U> {
+        match self {
+            Self::Range(range) => AnyRange::Range(Range {
+                start: map_fn(&range.start),
+                end: map_fn(&range.end),
+            }),
+            Self::RangeFrom(range_from) => AnyRange::RangeFrom(RangeFrom {
+                start: map_fn(&range_from.start),
+            }),
+            Self::RangeFull(range_full) => AnyRange::RangeFull(*range_full),
+            Self::RangeInclusive(range_inclusive) => {
+                AnyRange::RangeInclusive(RangeInclusive::new(map_fn(range_inclusive.start()), map_fn(range_inclusive.end())))
+            }
+            Self::RangeTo(range_to) => AnyRange::RangeTo(RangeTo {
+                end: map_fn(&range_to.end),
+            }),
+            Self::RangeToInclusive(range_to_inclusive) => {
+                AnyRange::RangeToInclusive(RangeToInclusive {
+                    end: map_fn(&range_to_inclusive.end),
+                })
+            }
+        }
+    }
 
     fn order(&self) -> u8 {
         match self {
