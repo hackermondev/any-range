@@ -64,6 +64,7 @@ pub enum AnyRange<T> {
     RangeInclusive(RangeInclusive<T>),
     RangeTo(RangeTo<T>),
     RangeToInclusive(RangeToInclusive<T>),
+    Custom(Bound<T>, Bound<T>),
 }
 
 impl<T: Clone + PartialOrd + PartialEq> AnyRange<T> {
@@ -119,6 +120,18 @@ impl<T> AnyRange<T> {
                     end: map_fn(range_to_inclusive.end),
                 })
             }
+            Self::Custom(bound_start, bound_end) => AnyRange::Custom(
+                match bound_start {
+                    Bound::Included(x) => Bound::Included(map_fn(x)),
+                    Bound::Excluded(x) => Bound::Excluded(map_fn(x)),
+                    Bound::Unbounded => Bound::Unbounded,
+                },
+                match bound_end {
+                    Bound::Included(x) => Bound::Included(map_fn(x)),
+                    Bound::Excluded(x) => Bound::Excluded(map_fn(x)),
+                    Bound::Unbounded => Bound::Unbounded,
+                },
+            ),
         }
     }
     /// Map references to inner value(s) to another value
@@ -132,9 +145,10 @@ impl<T> AnyRange<T> {
                 start: map_fn(&range_from.start),
             }),
             Self::RangeFull(range_full) => AnyRange::RangeFull(*range_full),
-            Self::RangeInclusive(range_inclusive) => {
-                AnyRange::RangeInclusive(RangeInclusive::new(map_fn(range_inclusive.start()), map_fn(range_inclusive.end())))
-            }
+            Self::RangeInclusive(range_inclusive) => AnyRange::RangeInclusive(RangeInclusive::new(
+                map_fn(range_inclusive.start()),
+                map_fn(range_inclusive.end()),
+            )),
             Self::RangeTo(range_to) => AnyRange::RangeTo(RangeTo {
                 end: map_fn(&range_to.end),
             }),
@@ -142,7 +156,19 @@ impl<T> AnyRange<T> {
                 AnyRange::RangeToInclusive(RangeToInclusive {
                     end: map_fn(&range_to_inclusive.end),
                 })
-            }
+            },
+            Self::Custom(bound_start, bound_end) => AnyRange::Custom(
+                match bound_start {
+                    Bound::Included(x) => Bound::Included(map_fn(&x)),
+                    Bound::Excluded(x) => Bound::Excluded(map_fn(&x)),
+                    Bound::Unbounded => Bound::Unbounded,
+                },
+                match bound_end {
+                    Bound::Included(x) => Bound::Included(map_fn(&x)),
+                    Bound::Excluded(x) => Bound::Excluded(map_fn(&x)),
+                    Bound::Unbounded => Bound::Unbounded,
+                },
+            ),
         }
     }
 
@@ -154,6 +180,7 @@ impl<T> AnyRange<T> {
             Self::RangeInclusive(_) => 3,
             Self::RangeTo(_) => 4,
             Self::RangeToInclusive(_) => 5,
+            Self::Custom(..) => 6
         }
     }
 }
@@ -166,6 +193,7 @@ impl<T> RangeBounds<T> for AnyRange<T> {
             Self::RangeInclusive(r) => r.start_bound(),
             Self::RangeTo(r) => r.start_bound(),
             Self::RangeToInclusive(r) => r.start_bound(),
+            Self::Custom(start, ..) => start.as_ref(),
         }
     }
     fn end_bound(&self) -> Bound<&T> {
@@ -176,6 +204,7 @@ impl<T> RangeBounds<T> for AnyRange<T> {
             Self::RangeInclusive(r) => r.end_bound(),
             Self::RangeTo(r) => r.end_bound(),
             Self::RangeToInclusive(r) => r.end_bound(),
+            Self::Custom(.., end) => end.as_ref(),
         }
     }
 }
@@ -218,6 +247,7 @@ impl<T: Debug> Debug for AnyRange<T> {
             AnyRange::RangeInclusive(r) => write!(f, "AnyRange({r:?})"),
             AnyRange::RangeTo(r) => write!(f, "AnyRange({r:?})"),
             AnyRange::RangeToInclusive(r) => write!(f, "AnyRange({r:?})"),
+            AnyRange::Custom(start_bound, end_bound) => write!(f, "AnyRange({start_bound:?}..{end_bound:?})")
         }
     }
 }
