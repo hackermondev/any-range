@@ -97,6 +97,21 @@ impl<T> AnyRange<T> {
     pub fn end_bound(&self) -> Bound<&T> {
         RangeBounds::end_bound(self)
     }
+    /// Take bounds out of range
+    pub fn take_bounds(self) -> (Bound<T>, Bound<T>) {
+        match self {
+            Self::Range(range) => (Bound::Included(range.start), Bound::Excluded(range.end)),
+            Self::RangeFrom(range) => (Bound::Included(range.start), Bound::Unbounded),
+            Self::RangeFull(_) => (Bound::Unbounded, Bound::Unbounded),
+            Self::RangeInclusive(range) => {
+                let (start, end) = range.into_inner();
+                (Bound::Included(start), Bound::Included(end))
+            }
+            Self::RangeTo(range) => (Bound::Unbounded, Bound::Excluded(range.end)),
+            Self::RangeToInclusive(range) => (Bound::Unbounded, Bound::Included(range.end)),
+            Self::Custom(start, end) => (start, end),
+        }
+    }
     /// Map inner value(s) to another value
     pub fn map<U, F: Fn(T) -> U>(self, map_fn: F) -> AnyRange<U> {
         match self {
@@ -156,7 +171,7 @@ impl<T> AnyRange<T> {
                 AnyRange::RangeToInclusive(RangeToInclusive {
                     end: map_fn(&range_to_inclusive.end),
                 })
-            },
+            }
             Self::Custom(bound_start, bound_end) => AnyRange::Custom(
                 match bound_start {
                     Bound::Included(x) => Bound::Included(map_fn(&x)),
@@ -180,7 +195,7 @@ impl<T> AnyRange<T> {
             Self::RangeInclusive(_) => 3,
             Self::RangeTo(_) => 4,
             Self::RangeToInclusive(_) => 5,
-            Self::Custom(..) => 6
+            Self::Custom(..) => 6,
         }
     }
 }
@@ -247,7 +262,9 @@ impl<T: Debug> Debug for AnyRange<T> {
             AnyRange::RangeInclusive(r) => write!(f, "AnyRange({r:?})"),
             AnyRange::RangeTo(r) => write!(f, "AnyRange({r:?})"),
             AnyRange::RangeToInclusive(r) => write!(f, "AnyRange({r:?})"),
-            AnyRange::Custom(start_bound, end_bound) => write!(f, "AnyRange({start_bound:?}..{end_bound:?})")
+            AnyRange::Custom(start_bound, end_bound) => {
+                write!(f, "AnyRange({start_bound:?}..{end_bound:?})")
+            }
         }
     }
 }

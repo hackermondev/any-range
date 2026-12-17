@@ -85,3 +85,35 @@ fn test() {
     assert_eq!("012345", &"0123456789"[range_to_inclusive.bounds()]);
     assert_eq!(&[3, 4], &vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9][range.bounds()]);
 }
+
+#[test]
+fn take_bounds() {
+    assert_eq!(
+        (Bound::Included(3), Bound::Excluded(5)),
+        AnyRange::from(3..5usize).take_bounds()
+    );
+    assert_eq!(
+        (Bound::Included(3), Bound::Unbounded),
+        AnyRange::from(3..).take_bounds()
+    );
+    assert_eq!(
+        (Bound::Unbounded, Bound::Unbounded),
+        AnyRange::<usize>::from(..).take_bounds()
+    );
+    assert_eq!(
+        (Bound::Included(3), Bound::Included(5)),
+        AnyRange::from(3..=5usize).take_bounds()
+    );
+    assert_eq!(
+        (Bound::Unbounded, Bound::Excluded(5)),
+        AnyRange::from(..5usize).take_bounds()
+    );
+    assert_eq!(
+        (Bound::Unbounded, Bound::Included(5)),
+        AnyRange::from(..=5usize).take_bounds()
+    );
+    assert_eq!(
+        (Bound::Excluded(3), Bound::Included(5)),
+        AnyRange::Custom(Bound::Excluded(3), Bound::Included(5)).take_bounds()
+    );
+}
